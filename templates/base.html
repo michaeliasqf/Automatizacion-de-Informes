@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}InformesPro · Automatización de Reportes{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="app-shell">
+        <!-- ─── SIDEBAR ─── -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">◈</span>
+                    <span class="logo-text">Informes<span class="logo-accent">Pro</span></span>
+                </div>
+                <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">◀</button>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Navegación</div>
+                <a href="{{ url_for('index') }}" class="nav-item {% if request.path == '/' %}active{% endif %}">
+                    <span class="nav-icon">◉</span>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+                <div class="nav-section-label">Reportes</div>
+                <a href="{{ url_for('reporte_ventas') }}" class="nav-item {% if request.path == '/reportes/ventas' %}active{% endif %}">
+                    <span class="nav-icon">▣</span>
+                    <span class="nav-label">Ventas</span>
+                </a>
+                <a href="{{ url_for('reporte_clientes') }}" class="nav-item {% if request.path == '/reportes/clientes' %}active{% endif %}">
+                    <span class="nav-icon">◔</span>
+                    <span class="nav-label">Clientes</span>
+                </a>
+                <a href="{{ url_for('reporte_productos') }}" class="nav-item {% if request.path == '/reportes/productos' %}active{% endif %}">
+                    <span class="nav-icon">◧</span>
+                    <span class="nav-label">Productos</span>
+                </a>
+                <div class="nav-section-label">Acciones</div>
+                <a href="{{ url_for('generar_informe') }}" class="nav-item {% if request.path == '/informes/generar' %}active{% endif %}">
+                    <span class="nav-icon">✦</span>
+                    <span class="nav-label">Generar Informe</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="connection-status">
+                    <span class="status-dot"></span>
+                    <span class="status-text">MongoDB · Conectado</span>
+                </div>
+                <span class="version-badge">v1.0</span>
+            </div>
+        </aside>
+
+        <!-- ─── MAIN CONTENT ─── -->
+        <main class="main-content" id="mainContent">
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-container">
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            <span>{{ message }}</span>
+                            <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+                        </div>
+                    {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

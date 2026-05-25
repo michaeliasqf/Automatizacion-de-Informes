@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Reporte de Productos · InformesPro{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Reporte de Productos</h1>
+        <p class="page-subtitle">Análisis de productos · rentabilidad y rendimiento por categoría</p>
+    </div>
+    <div class="header-actions">
+        <a href="{{ url_for('exportar', tipo='productos') }}" class="btn btn-primary">⬇ Exportar Excel</a>
+    </div>
+</div>
+
+<div class="charts-row">
+    <div class="chart-card chart-card-sm">
+        <div class="chart-header">
+            <h3 class="chart-title">Productos por Categoría</h3>
+            <span class="chart-badge">Conteo</span>
+        </div>
+        <div class="chart-body" id="chartProdCategoria"></div>
+    </div>
+    <div class="chart-card chart-card-lg">
+        <div class="chart-header">
+            <h3 class="chart-title">Rentabilidad por Producto</h3>
+            <span class="chart-badge">Ingresos</span>
+        </div>
+        <div class="chart-body" id="chartRentabilidad"></div>
+    </div>
+</div>
+
+<div class="data-table-card">
+    <div class="table-header">
+        <h3 class="table-title">Catálogo de Productos</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Categoría</th>
+                    <th>Precio Unitario</th>
+                    <th>Unidades Vendidas</th>
+                    <th>Ingresos Generados</th>
+                    <th>Participación</th>
+                </tr>
+            </thead>
+            <tbody id="productosTableBody"></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function cargarReporteProductos() {
+    try {
+        const res = await fetch('/api/ventas');
+        const ventas = await res.json();
+
+        // Agrupar por producto
+        const prods = {};
+        ventas.forEach(v => {
+            if (!prods[v.producto]) {
+                prods[v.producto] = {
+                    nombre: v.producto, categoria: v.categoria,
+                    precio: v.total / v.cantidad,
+                    unidades: 0, ingresos: 0
+                };
+            }
+            prods[v.producto].unidades += v.cantidad;
+            prods[v.producto].ingresos += v.total;
+        });
+
+        const totalIngresos = Object.values(prods).reduce((s, p) => s + p.ingresos, 0);
+        const prodsArr = Object.values(prods).sort((a, b) => b.ingresos - a.ingresos);
+
+        // Tabla
+        const tbody = document.getElementById('productosTableBody');
+        tbody.innerHTML = prodsArr.map(p => `
+            <tr>
+                <td>—</td>
+                <td><strong>${p.nombre}</strong></td>
+                <td><span class="badge badge-${p.categoria.toLowerCase()}">${p.categoria}</span></td>
+                <td>$${Number(p.precio).toLocaleString('es-PY')}</td>
+                <td>${p.unidades}</td>
+                <td><strong>$${Number(p.ingresos).toLocaleString('es-PY')}</strong></td>
+                <td>${(p.ingresos / totalIngresos * 100).toFixed(1)}%</td>
+            </tr>
+        `).join('');
+
+        // Rentabilidad
+        const top = prodsArr.slice(0, 8);
+        Plotly.newPlot('chartRentabilidad', [{
+            type: 'bar',
+            x: top.map(p => p.nombre),
+            y: top.map(p => p.ingresos),
+            marker: {
+                color: top.map(p => p.categoria === 'Tecnología' ? '#7c5cfc' : '#ffa94d'),
+                opacity: 0.85,
+                line: { color: '#fff', width: 0.5 }
+            },
+            text: top.map(p => '$' + Number(p.ingresos).toLocaleString('es-PY')),
+            textposition: 'outside',
+            textfont: { color: '#e0e0e0', size: 10 },
+        }], {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            margin: { l: 10, r: 30, t: 10, b: 80 },
+            font: { color: '#b0b0b0', family: 'Inter, sans-serif' },
+            xaxis: { showgrid: false, zeroline: false, tickangle: -25 },
+            yaxis: { showgrid: true, gridcolor: 'rgba(255,255,255,0.05)', zeroline: false },
+            height: 350,
+        }, { responsive: true });
+
+        // Categorías
+        const cats = {};
+        prodsArr.forEach(p => {
+            cats[p.categoria] = (cats[p.categoria] || 0) + 1;
+        });
+        const catLabels = Object.keys(cats);
+        const catValues = Object.values(cats);
+
+        Plotly.newPlot('chartProdCategoria', [{
+            type: 'pie',
+            labels: catLabels,
+            values: catValues,
+            marker: { colors: ['#7c5cfc', '#00d4aa', '#ff6b6b'] },
+            textinfo: 'label+value',
+            textfont: { color: '#fff', size: 12 },
+            hole: 0.5,
+        }], {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            margin: { l: 10, r: 10, t: 10, b: 10 },
+            font: { color: '#e0e0e0', family: 'Inter, sans-serif' },
+            showlegend: false,
+            height: 280,
+        }, { responsive: true });
+
+    } catch (e) {
+        console.error('Error:', e);
+    }
+}
+
+cargarReporteProductos();
+</script>
+{% endblock %}

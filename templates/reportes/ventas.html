@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Reporte de Ventas · InformesPro{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Reporte de Ventas</h1>
+        <p class="page-subtitle">Análisis detallado de transacciones · ingresos y tendencias</p>
+    </div>
+    <div class="header-actions">
+        <a href="{{ url_for('exportar', tipo='ventas') }}" class="btn btn-primary">⬇ Exportar Excel</a>
+    </div>
+</div>
+
+<div class="charts-row">
+    <div class="chart-card chart-card-lg">
+        <div class="chart-header">
+            <h3 class="chart-title">Ventas por Categoría</h3>
+            <span class="chart-badge">Ingresos</span>
+        </div>
+        <div class="chart-body" id="chartVentasCategoria"></div>
+    </div>
+    <div class="chart-card chart-card-sm">
+        <div class="chart-header">
+            <h3 class="chart-title">Métodos de Pago</h3>
+            <span class="chart-badge">Distribución</span>
+        </div>
+        <div class="chart-body" id="chartVentasPago"></div>
+    </div>
+</div>
+
+<div class="data-table-card">
+    <div class="table-header">
+        <h3 class="table-title">Todas las Ventas</h3>
+        <div class="table-filters">
+            <input type="text" id="tableSearch" class="table-search" placeholder="Buscar venta…">
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table" id="ventasTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Fecha</th>
+                    <th>Cliente</th>
+                    <th>Ciudad</th>
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th>Cant.</th>
+                    <th>Total</th>
+                    <th>Pago</th>
+                </tr>
+            </thead>
+            <tbody id="ventasTableBody"></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function cargarReporteVentas() {
+    try {
+        const res = await fetch('/api/ventas');
+        const ventas = await res.json();
+
+        // Tabla
+        const tbody = document.getElementById('ventasTableBody');
+        tbody.innerHTML = ventas.map(v => `
+            <tr>
+                <td>${v.id}</td>
+                <td>${v.fecha.slice(0, 10)}</td>
+                <td>${v.cliente}</td>
+                <td>${v.ciudad}</td>
+                <td>${v.producto}</td>
+                <td><span class="badge badge-${v.categoria.toLowerCase()}">${v.categoria}</span></td>
+                <td>${v.cantidad}</td>
+                <td><strong>$${Number(v.total).toLocaleString('es-PY')}</strong></td>
+                <td>${v.metodo_pago}</td>
+            </tr>
+        `).join('');
+
+        // Búsqueda
+        document.getElementById('tableSearch').addEventListener('input', function() {
+            const q = this.value.toLowerCase();
+            tbody.querySelectorAll('tr').forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+            });
+        });
+
+        // Categorías
+        const cats = {};
+        ventas.forEach(v => { cats[v.categoria] = (cats[v.categoria] || 0) + v.total; });
+        const catLabels = Object.keys(cats);
+        const catValues = Object.values(cats);
+
+        Plotly.newPlot('chartVentasCategoria', [{
+            type: 'bar',
+            x: catLabels,
+            y: catValues,
+            marker: {
+                color: ['#7c5cfc', '#00d4aa', '#ff6b6b', '#ffa94d', '#74c0fc'],
+                opacity: 0.85,
+                line: { color: '#fff', width: 0.5 }
+            },
+            text: catValues.map(v => '$' + Number(v).toLocaleString('es-PY')),
+            textposition: 'outside',
+            textfont: { color: '#e0e0e0', size: 11 },
+        }], {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            margin: { l: 10, r: 30, t: 10, b: 60 },
+            font: { color: '#b0b0b0', family: 'Inter, sans-serif' },
+            xaxis: { showgrid: false, zeroline: false, tickangle: -15 },
+            yaxis: { showgrid: true, gridcolor: 'rgba(255,255,255,0.05)', zeroline: false },
+            height: 350,
+        }, { responsive: true });
+
+        // Ventas por método de pago en 3D donut ya en dashboard
+
+    } catch (e) {
+        console.error('Error:', e);
+    }
+}
+
+cargarReporteVentas();
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+# Bytecode compilado de Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Variables de entorno (contiene credenciales sensibles)
+.env
+
+# Archivos generados por la aplicación (reportes Excel/PDF)
+exports/
+
+# Entornos virtuales
+venv/
+env/
+.venv/
+
+# IDE y editores
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Python packaging
+*.egg-info/
+dist/
+build/
+
+# Logs
+*.log

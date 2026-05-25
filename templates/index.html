@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · InformesPro{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Panorama general del negocio · datos en tiempo real</p>
+    </div>
+    <div class="header-actions">
+        <button class="btn btn-outline" onclick="window.location.reload()">↻ Actualizar</button>
+    </div>
+</div>
+
+<!-- ─── KPI CARDS ─── -->
+<div class="kpi-grid" id="kpiGrid">
+    <div class="kpi-card">
+        <div class="kpi-icon" style="--kpi-color: #00d4aa;">$</div>
+        <div class="kpi-body">
+            <span class="kpi-label">Ingresos Totales</span>
+            <span class="kpi-value" id="kpiIngresos">—</span>
+        </div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon" style="--kpi-color: #7c5cfc;">#</div>
+        <div class="kpi-body">
+            <span class="kpi-label">Transacciones</span>
+            <span class="kpi-value" id="kpiTransacciones">—</span>
+        </div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon" style="--kpi-color: #ff6b6b;">ø</div>
+        <div class="kpi-body">
+            <span class="kpi-label">Ticket Promedio</span>
+            <span class="kpi-value" id="kpiPromedio">—</span>
+        </div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon" style="--kpi-color: #ffa94d;">◎</div>
+        <div class="kpi-body">
+            <span class="kpi-label">Clientes</span>
+            <span class="kpi-value" id="kpiClientes">—</span>
+        </div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon" style="--kpi-color: #74c0fc;">⬡</div>
+        <div class="kpi-body">
+            <span class="kpi-label">Productos</span>
+            <span class="kpi-value" id="kpiProductos">—</span>
+        </div>
+    </div>
+</div>
+
+<!-- ─── CHARTS ROW ─── -->
+<div class="charts-row">
+    <div class="chart-card chart-card-lg">
+        <div class="chart-header">
+            <h3 class="chart-title">Tendencia de Ventas</h3>
+            <span class="chart-badge">Diario</span>
+        </div>
+        <div class="chart-body" id="chartTendencia"></div>
+    </div>
+    <div class="chart-card chart-card-sm">
+        <div class="chart-header">
+            <h3 class="chart-title">Top Productos</h3>
+            <span class="chart-badge">Cantidad</span>
+        </div>
+        <div class="chart-body" id="chartTopProductos"></div>
+    </div>
+</div>
+
+<div class="charts-row">
+    <div class="chart-card chart-card-sm">
+        <div class="chart-header">
+            <h3 class="chart-title">Ventas por Ciudad</h3>
+            <span class="chart-badge">Geográfico</span>
+        </div>
+        <div class="chart-body" id="chartCiudades"></div>
+    </div>
+    <div class="chart-card chart-card-sm">
+        <div class="chart-header">
+            <h3 class="chart-title">Métodos de Pago</h3>
+            <span class="chart-badge">Transacciones</span>
+        </div>
+        <div class="chart-body" id="chartPago"></div>
+    </div>
+    <div class="chart-card chart-card-sm">
+        <div class="chart-header">
+            <h3 class="chart-title">Categorías</h3>
+            <span class="chart-badge">Distribución</span>
+        </div>
+        <div class="chart-body" id="chartCategorias"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const COLORS = {
+    primary: '#7c5cfc',
+    secondary: '#00d4aa',
+    accent: '#ff6b6b',
+    warning: '#ffa94d',
+    info: '#74c0fc',
+    grid: 'rgba(255,255,255,0.05)',
+};
+
+async function cargarDashboard() {
+    try {
+        const res = await fetch('/api/resumen');
+        const data = await res.json();
+
+        // ── KPIs ──
+        document.getElementById('kpiIngresos').textContent =
+            '$' + Number(data.kpis.total_ingresos).toLocaleString('es-PY');
+        document.getElementById('kpiTransacciones').textContent =
+            data.kpis.num_transacciones;
+        document.getElementById('kpiPromedio').textContent =
+            '$' + Number(data.kpis.promedio_venta).toLocaleString('es-PY');
+        document.getElementById('kpiClientes').textContent =
+            data.kpis.total_clientes;
+        document.getElementById('kpiProductos').textContent =
+            data.kpis.total_productos;
+
+        // ── Top Productos ──
+        const topProds = data.top_productos.slice(0, 8);
+        Plotly.newPlot('chartTopProductos', [{
+            type: 'bar',
+            x: topProds.map(d => d.cantidad),
+            y: topProds.map(d => d.nombre),
+            orientation: 'h',
+            marker: {
+                color: topProds.map((_, i) =>
+                    `rgba(124, 92, 252, ${0.4 + (topProds.length - i) * 0.6 / topProds.length})`
+                ),
+                line: { color: '#7c5cfc', width: 1.5 }
+            },
+            text: topProds.map(d => d.cantidad),
+            textposition: 'outside',
+            textfont: { color: '#e0e0e0' },
+        }], {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            margin: { l: 100, r: 30, t: 10, b: 30 },
+            font: { color: '#b0b0b0', family: 'Inter, sans-serif' },
+            xaxis: { showgrid: true, gridcolor: COLORS.grid, zeroline: false, visible: false },
+            yaxis: { autorange: 'reversed', gridcolor: COLORS.grid, zeroline: false },
+            height: 280,
+        }, { responsive: true });
+
+        // ── Ventas por Ciudad ──
+        const ciudades = data.ventas_por_ciudad;
+        Plotly.newPlot('chartCiudades', [{
+            type: 'bar',
+            x: ciudades.map(d => d.ciudad),
+            y: ciudades.map(d => d.total),
+            marker: {
+                color: ciudades.map(() => '#00d4aa'),
+                opacity: 0.85,
+                line: { color: '#00d4aa', width: 1.5 }
+            },
+            text: ciudades.map(d => '$' + Number(d.total).toLocaleString('es-PY')),
+            textposition: 'outside',
+            textfont: { color: '#e0e0e0', size: 10 },
+        }], {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            margin: { l: 10, r: 10, t: 10, b: 50 },
+            font: { color: '#b0b0b0', family: 'Inter, sans-serif' },
+            xaxis: { showgrid: false, zeroline: false, tickangle: -20 },
+            yaxis: { showgrid: true, gridcolor: COLORS.grid, zeroline: false },
+            height: 260,
+        }, { responsive: true });
+
+        // ── Métodos de Pago ──
+        const metodos = data.metodos_pago;
+        Plotly.newPlot('chartPago', [{
+            type: 'pie',
+            labels: metodos.map(d => d.metodo),
+            values: metodos.map(d => d.total),
+            marker: {
+                colors: ['#7c5cfc', '#00d4aa', '#ff6b6b', '#ffa94d', '#74c0fc']
+            },
+            textinfo: 'label+percent',
+            textfont: { color: '#fff', size: 11 },
+            hole: 0.55,
+            automargin: true,
+        }], {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            margin: { l: 10, r: 10, t: 10, b: 10 },
+            font: { color: '#e0e0e0', family: 'Inter, sans-serif' },
+            showlegend: false,
+            height: 240,
+        }, { responsive: true });
+
+    } catch (e) {
+        console.error('Error cargando dashboard:', e);
+        document.querySelectorAll('.kpi-value').forEach(el => el.textContent = 'Error');
+    }
+}
+
+// ── Tendencia ──
+async function cargarTendencia() {
+    try {
+        const res = await fetch('/api/tendencias');
+        const data = await res.json();
+        Plotly.newPlot('chartTendencia', [{
+            type: 'scatter',
+            mode: 'lines+markers',
+            x: data.fechas,
+            y: data.ingresos,
+            name: 'Ingresos',
+            line: { color: '#7c5cfc', width: 3, shape: 'spline' },
+            marker: { color: '#7c5cfc', size: 6 },
+            yaxis: 'y',
+        }, {
+            type: 'bar',
+            x: data.fechas,
+            y: data.transacciones,
+            name: 'Transacciones',
+            marker: { color: 'rgba(0, 212, 170, 0.5)', line: { color: '#00d4aa', width: 1 } },
+            yaxis: 'y2',
+        }], {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            margin: { l: 60, r: 60, t: 10, b: 50 },
+            font: { color: '#b0b0b0', family: 'Inter, sans-serif' },
+            xaxis: { showgrid: false, zeroline: false },
+            yaxis: {
+                showgrid: true, gridcolor: COLORS.grid, zeroline: false,
+                title: 'Ingresos ($)', titlefont: { color: '#7c5cfc' }
+            },
+            yaxis2: {
+                showgrid: false, zeroline: false, overlaying: 'y', side: 'right',
+                title: 'Transacciones', titlefont: { color: '#00d4aa' }
+            },
+            legend: { orientation: 'h', y: 1.1, font: { color: '#b0b0b0' } },
+            hovermode: 'x unified',
+            height: 320,
+        }, { responsive: true });
+    } catch (e) {
+        console.error('Error cargando tendencia:', e);
+    }
+}
+
+// ── Categorías ──
+async function cargarCategorias() {
+    try {
+        const res = await fetch('/api/ventas');
+        const ventas = await res.json();
+        const cats = {};
+        ventas.forEach(v => { cats[v.categoria] = (cats[v.categoria] || 0) + v.total; });
+        const labels = Object.keys(cats);
+        const values = Object.values(cats);
+
+        Plotly.newPlot('chartCategorias', [{
+            type: 'pie',
+            labels,
+            values,
+            marker: {
+                colors: ['#7c5cfc', '#00d4aa', '#ff6b6b', '#ffa94d', '#74c0fc']
+            },
+            textinfo: 'label+percent',
+            textfont: { color: '#fff', size: 10 },
+            hole: 0.5,
+            automargin: true,
+        }], {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            margin: { l: 10, r: 10, t: 10, b: 10 },
+            font: { color: '#e0e0e0', family: 'Inter, sans-serif' },
+            showlegend: false,
+            height: 240,
+        }, { responsive: true });
+    } catch (e) {
+        console.error('Error cargando categorias:', e);
+    }
+}
+
+cargarDashboard();
+cargarTendencia();
+cargarCategorias();
+</script>
+{% endblock %}

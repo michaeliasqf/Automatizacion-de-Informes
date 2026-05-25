@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Generar Informe · InformesPro{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Generar Informe</h1>
+        <p class="page-subtitle">Crea informes personalizados con filtros y formato a medida</p>
+    </div>
+</div>
+
+<div class="form-card">
+    <div class="form-card-body">
+        <form method="POST" action="{{ url_for('generar_informe') }}" class="custom-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="tipo_reporte" class="form-label">Tipo de Reporte</label>
+                    <select name="tipo_reporte" id="tipo_reporte" class="form-select" required>
+                        <option value="ventas">📊 Reporte de Ventas</option>
+                        <option value="clientes">👥 Reporte de Clientes</option>
+                        <option value="productos">📦 Reporte de Productos</option>
+                        <option value="completo">📋 Reporte Completo</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="formato" class="form-label">Formato de Salida</label>
+                    <div class="formato-options">
+                        <label class="formato-option">
+                            <input type="radio" name="formato" value="excel" checked>
+                            <span class="formato-box">
+                                <span class="formato-icon">▦</span>
+                                <span>Excel</span>
+                            </span>
+                        </label>
+                        <label class="formato-option">
+                            <input type="radio" name="formato" value="pdf">
+                            <span class="formato-box">
+                                <span class="formato-icon">▤</span>
+                                <span>PDF</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="fecha_inicio" class="form-label">Fecha Inicio</label>
+                    <input type="date" name="fecha_inicio" id="fecha_inicio" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label for="fecha_fin" class="form-label">Fecha Fin</label>
+                    <input type="date" name="fecha_fin" id="fecha_fin" class="form-input">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    ✦ Generar Informe
+                </button>
+                <a href="{{ url_for('index') }}" class="btn btn-outline">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="info-card">
+    <div class="info-card-header">
+        <span class="info-icon">ⓘ</span>
+        <h3>Información</h3>
+    </div>
+    <ul class="info-list">
+        <li><strong>Excel</strong>: genera un archivo .xlsx con hojas separadas por tipo de datos.</li>
+        <li><strong>PDF</strong>: genera un documento profesional con tablas formateadas (máximo 50 registros por tabla).</li>
+        <li>Los filtros de fecha aplican <em>solo</em> al reporte de ventas.</li>
+        <li>Los archivos se descargan automáticamente al generar.</li>
+    </ul>
+</div>
+{% endblock %}
